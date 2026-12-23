@@ -18,10 +18,15 @@
     region: 'all',
     tag: 'all',
     mastered: new Set(saved.mastered || []),
-    favorites: new Set(saved.favorites || [])
+    favorites: new Set(saved.favorites || []),
+    notes: saved.notes || {},
+    quizCode: null,
+    quizField: 'location',
+    quizRevealed: false,
+    quizCount: 0
   };
   const body3d = {yaw: -0.1, zoom: 1, dragging: false, lastX: 0, bound: false};
-  const persist = () => localStorage.setItem(storageKey, JSON.stringify({meridian:state.meridian,selected:state.selected,view:state.view,mode:state.mode,mastered:[...state.mastered],favorites:[...state.favorites]}));
+  const persist = () => localStorage.setItem(storageKey, JSON.stringify({meridian:state.meridian,selected:state.selected,view:state.view,mode:state.mode,mastered:[...state.mastered],favorites:[...state.favorites],notes:state.notes}));
   const esc = value => String(value).replace(/[&<>'"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[ch]));
 
   function filteredPoints() {
@@ -183,11 +188,31 @@
     if (!p) { byId('detailEmpty').hidden = false; byId('detailContent').hidden = true; return; }
     const m = meridianOf(p.meridian); const mastered = state.mastered.has(p.code); const favorite = state.favorites.has(p.code);
     byId('detailEmpty').hidden = true; byId('detailContent').hidden = false;
-    byId('detailContent').innerHTML = `<div class="detail-topline"><span class="detail-code">${p.code} · ${p.region}</span><div class="detail-actions"><button class="detail-action${favorite?' active':''}" id="favoritePoint" title="收藏">☆</button><button class="detail-action" id="closeDetail" title="关闭">×</button></div></div><div class="detail-name">${p.name}</div><div class="detail-pinyin">${p.pinyin}</div><div class="detail-hero"><i class="detail-meridian-dot" style="background:${m.color}"></i><div><strong>${m.name}</strong><span>${m.relation} · ${m.element} · ${m.yinYang}</span></div></div><div class="detail-block"><h4>体表定位</h4><p>${p.location}</p><p style="margin-top:6px;color:var(--muted);font-size:10px">标志：${p.landmark} · 以同身寸为单位</p></div><div class="detail-block"><h4>主要作用</h4><div class="detail-list">${p.actions.map(x=>`<span>${x}</span>`).join('')}</div></div><div class="detail-block"><h4>常见学习主治</h4><p>${p.indications.join(' · ')}</p></div><div class="detail-block"><h4>安全提醒</h4><div class="safety-box">${p.safety}</div></div><button class="master-button${mastered?' is-mastered':''}" id="masterPoint">${mastered?'✓ 已掌握 · 点击取消':'标记为已掌握'}</button>`;
+    byId('detailContent').innerHTML = `<div class="detail-topline"><span class="detail-code">${p.code} · ${p.region}</span><div class="detail-actions"><button class="detail-action${favorite?' active':''}" id="favoritePoint" title="收藏">☆</button><button class="detail-action" id="closeDetail" title="关闭">×</button></div></div><div class="detail-name">${p.name}</div><div class="detail-pinyin">${p.pinyin}</div><div class="detail-hero"><i class="detail-meridian-dot" style="background:${m.color}"></i><div><strong>${m.name}</strong><span>${m.relation} · ${m.element} · ${m.yinYang}</span></div></div><div class="detail-block"><h4>体表定位</h4><p>${p.location}</p><p style="margin-top:6px;color:var(--muted);font-size:10px">标志：${p.landmark} · 以同身寸为单位</p></div><div class="detail-block"><h4>主要作用</h4><div class="detail-list">${p.actions.map(x=>`<span>${x}</span>`).join('')}</div></div><div class="detail-block"><h4>常见学习主治</h4><p>${p.indications.join(' · ')}</p></div><div class="detail-block"><h4>我的学习笔记</h4><textarea id="pointNote" class="note-textarea" placeholder="记录记忆口诀、配伍或老师讲解……">${esc(state.notes[p.code] || '')}</textarea><div class="note-actions"><button class="note-save" id="saveNote">保存笔记</button><span id="noteSaved">${state.notes[p.code] ? '已保存到本机' : '仅保存在当前浏览器'}</span></div></div><div class="detail-block"><h4>安全提醒</h4><div class="safety-box">${p.safety}</div></div><button class="master-button${mastered?' is-mastered':''}" id="masterPoint">${mastered?'✓ 已掌握 · 点击取消':'标记为已掌握'}</button>`;
     byId('favoritePoint').addEventListener('click', () => { state.favorites.has(p.code) ? state.favorites.delete(p.code) : state.favorites.add(p.code); renderDetail(); persist(); });
     byId('closeDetail').addEventListener('click', () => { state.selected = null; renderAll(); persist(); });
+    byId('saveNote').addEventListener('click', () => { state.notes[p.code] = byId('pointNote').value.trim(); byId('noteSaved').textContent = '已保存到本机'; persist(); });
     byId('masterPoint').addEventListener('click', () => { state.mastered.has(p.code) ? state.mastered.delete(p.code) : state.mastered.add(p.code); renderAll(); persist(); });
   }
+
+  function renderQuiz() {
+    const p = pointOf(state.quizCode);
+    if (!p) return;
+    const m = meridianOf(p.meridian);
+    const field = state.quizField === 'location' ? '体表定位' : '常见学习主治';
+    const answer = state.quizField === 'location' ? `${p.location}。标志是${p.landmark}。` : p.indications.join('、');
+    byId('quizModal').hidden = false;
+    byId('quizBody').innerHTML = `<div class="quiz-question-label">请回忆这条穴位卡的${field}</div><div class="quiz-question">${p.code} · ${p.name}</div><div class="quiz-meridian">${m.name} · ${p.region}</div>${state.quizRevealed ? `<div class="quiz-answer"><strong>参考答案</strong>${answer}</div>` : `<div class="quiz-answer"><strong>先在脑中回答</strong>定位时先找骨性标志，再用同身寸校正。</div>`}<div class="quiz-actions">${state.quizRevealed ? '<button class="quiz-primary" id="nextQuiz">下一题</button>' : '<button class="quiz-primary" id="revealQuiz">显示答案</button>'}<button class="quiz-secondary" id="markQuiz">${state.mastered.has(p.code) ? '✓ 已掌握' : '标记掌握'}</button></div><div class="quiz-score">本次已复习 ${state.quizCount} 题 · 记录保存在当前浏览器</div>`;
+    if (byId('revealQuiz')) byId('revealQuiz').addEventListener('click', () => { state.quizRevealed = true; renderQuiz(); });
+    if (byId('nextQuiz')) byId('nextQuiz').addEventListener('click', nextQuiz);
+    byId('markQuiz').addEventListener('click', () => { state.mastered.has(p.code) ? state.mastered.delete(p.code) : state.mastered.add(p.code); renderQuiz(); renderProgress(); renderPoints(); persist(); });
+  }
+  function nextQuiz() {
+    const list = filteredPoints(); if (!list.length) return;
+    const next = list[Math.floor(Math.random()*list.length)];
+    state.quizCode = next.code; state.quizField = Math.random() > .5 ? 'location' : 'indications'; state.quizRevealed = false; state.quizCount += 1; renderQuiz();
+  }
+  function openQuiz() { state.quizCount = 0; nextQuiz(); }
 
   function renderAll() { renderNav(); renderProgress(); renderFilters(); renderFocus(); renderBodyMap(); renderPoints(); renderDetail(); }
 
@@ -196,6 +221,9 @@
   document.querySelectorAll('[data-view]').forEach(btn => btn.addEventListener('click', () => { state.view = btn.dataset.view; document.querySelectorAll('[data-view]').forEach(x=>x.classList.toggle('active',x===btn)); renderBodyMap(); }));
   document.querySelectorAll('[data-mode]').forEach(btn => btn.addEventListener('click', () => { state.mode = btn.dataset.mode; document.querySelectorAll('[data-mode]').forEach(x=>x.classList.toggle('active',x===btn)); renderFocus(); renderPoints(); persist(); }));
   byId('randomPoint').addEventListener('click', () => { const list = filteredPoints(); if (!list.length) return; state.selected = list[Math.floor(Math.random()*list.length)].code; renderAll(); persist(); });
+  byId('quizButton').addEventListener('click', openQuiz);
+  byId('closeQuiz').addEventListener('click', () => { byId('quizModal').hidden = true; });
+  byId('quizModal').addEventListener('click', e => { if (e.target === byId('quizModal')) byId('quizModal').hidden = true; });
   byId('frameworkButton').addEventListener('click', () => alert('学习框架提示\n\n络脉：重在沟通表里经脉。\n经别：重在加强脏腑与头面的联系。\n经筋：重在肌肉、关节与运动功能。\n\n本版本先聚焦十四经脉与核心穴位。'));
   byId('resetProgress').addEventListener('click', () => { if (!confirm('确定清除本机的已掌握和收藏记录吗？')) return; state.mastered.clear(); state.favorites.clear(); renderAll(); persist(); });
   document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); byId('globalSearch').focus(); } });
