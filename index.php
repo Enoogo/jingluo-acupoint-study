@@ -8,7 +8,7 @@
 <div class="app-frame">
   <header class="topbar">
     <div class="brand-lockup"><div class="brand-mark" aria-hidden="true">络</div><div><div class="brand-name">经络研习所</div><div class="brand-subtitle">中西医临床医学 · 经络穴位学习系统</div></div></div>
-    <div class="topbar-actions"><div class="search-box"><span class="search-icon" aria-hidden="true">⌕</span><input id="globalSearch" type="search" placeholder="搜索穴位、编码、主治或经络" autocomplete="off"><kbd>⌘ K</kbd></div><button class="icon-button" id="resetProgress" title="清除本机学习记录" aria-label="清除本机学习记录">↺</button></div>
+    <div class="topbar-actions"><div class="search-box"><span class="search-icon" aria-hidden="true">⌕</span><input id="globalSearch" type="search" placeholder="搜索穴位、编码、主治或经络" autocomplete="off"><kbd>⌘ K</kbd></div><button class="icon-button" id="exportProgress" title="导出学习记录" aria-label="导出学习记录">⇩</button><button class="icon-button" id="importProgress" title="导入学习记录" aria-label="导入学习记录">⇧</button><input id="importFile" type="file" accept="application/json" hidden><button class="icon-button" id="resetProgress" title="清除本机学习记录" aria-label="清除本机学习记录">↺</button></div>
   </header>
   <main class="app-shell">
     <aside class="sidebar" aria-label="经络导航">
