@@ -183,3 +183,13 @@ window.MERIDIAN_DATA.points.sort((a,b)=>a.meridian.localeCompare(b.meridian)||pa
 window.MERIDIAN_DATA.regions = ['头面','胸部','腹部','背部','肩颈','上肢','下肢','全身'];
 window.MERIDIAN_DATA.tags = [...new Set(window.MERIDIAN_DATA.points.flatMap(p=>p.tags))].sort((a,b)=>a.localeCompare(b,'zh-CN'));
 window.MERIDIAN_DATA.catalogComplete = true;
+
+// 八奇经框架卡。它们用于循行、交会穴和临床联想学习，不增加十四经脉 361 穴位总数。
+[
+  {id:'CHONG',name:'冲脉',pinyin:'Chōng Mài',category:'extra',yinYang:'奇经',handFoot:'奇经',relation:'与任脉、督脉、足少阴肾经相关',element:'水',color:'#9c6f8f',summary:'起于胞中，与足少阴肾经相并上行，贯脊、夹脐、散胸中，并上行至咽喉与面部。',focus:'冲任调节、月经与胸腹气血'},
+  {id:'DAI',name:'带脉',pinyin:'Dài Mài',category:'extra',yinYang:'奇经',handFoot:'奇经',relation:'约束诸经',element:'木',color:'#a77d56',summary:'起于季胁，横行腰腹一周，如束带状，联系足少阳胆经与腰腹诸经。',focus:'腰腹、带下、下肢经脉约束'},
+  {id:'YINWEI',name:'阴维脉',pinyin:'Yīn Wéi Mài',category:'extra',yinYang:'奇经',handFoot:'奇经',relation:'维系诸阴',element:'水',color:'#718ca6',summary:'起于小腿内侧，沿下肢内侧上行，经腹胸至咽喉，与任脉相交。',focus:'阴经联络、心胸与咽喉'},
+  {id:'YANGWEI',name:'阳维脉',pinyin:'Yáng Wéi Mài',category:'extra',yinYang:'奇经',handFoot:'奇经',relation:'维系诸阳',element:'火',color:'#c47b54',summary:'起于足少阳经交会处，沿下肢外侧、胁肋、肩颈上行至头面，主一身表阳。',focus:'少阳枢机、表证与头项'},
+  {id:'YINQIAO',name:'阴跷脉',pinyin:'Yīn Qiāo Mài',category:'extra',yinYang:'奇经',handFoot:'奇经',relation:'主下肢内侧与目内眦',element:'水',color:'#7b819e',summary:'起于足少阴肾经内踝下，沿下肢内侧上行，交会目内眦并入脑。',focus:'睡眠、目病与下肢内侧'},
+  {id:'YANGQIAO',name:'阳跷脉',pinyin:'Yáng Qiāo Mài',category:'extra',yinYang:'奇经',handFoot:'奇经',relation:'主下肢外侧与目外眦',element:'金',color:'#b18b62',summary:'起于足太阳膀胱经外踝下，沿下肢外侧、肩颈上行，交会目外眦与头项。',focus:'运动、目病、表阳与偏侧痛'}
+].forEach(v=>{if(!window.MERIDIAN_DATA.meridians.some(m=>m.id===v.id))window.MERIDIAN_DATA.meridians.push(v);});

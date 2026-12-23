@@ -76,10 +76,10 @@
   function renderFocus() {
     const m = state.meridian === 'all' ? null : meridianOf(state.meridian);
     if (!m) {
-      byId('sectionEyebrow').textContent = 'OVERVIEW · 14 MERIDIANS';
+      byId('sectionEyebrow').textContent = 'OVERVIEW · 20 VESSELS';
       byId('pageTitle').textContent = state.mode === 'points' ? '穴位库' : '经络总览';
       byId('pointsHeading').textContent = state.mode === 'points' ? '全部核心穴位' : '临床高频穴位';
-      byId('meridianFocus').innerHTML = `<div><div class="focus-kicker"><i style="background:#b9a57f"></i>CORE CURRICULUM</div><div class="focus-name">十四经脉</div><div class="focus-pinyin">十二正经 · 任脉 · 督脉</div><p class="focus-summary">以手足阴阳、表里关系和循行主线建立全局地图。先掌握高频原穴、络穴、俞募穴，再回到每条经脉的局部穴位。</p></div><div class="focus-meta"><div class="meta-chip"><span>正经</span><strong>12 条</strong></div><div class="meta-chip"><span>奇经</span><strong>任 · 督 2 条</strong></div><div class="meta-chip"><span>穴位库</span><strong>${points.length} 个</strong></div><div class="meta-chip"><span>学习方式</span><strong>定位 · 主治 · 复习</strong></div></div><div class="focus-mark"></div>`;
+      byId('meridianFocus').innerHTML = `<div><div class="focus-kicker"><i style="background:#b9a57f"></i>CORE CURRICULUM</div><div class="focus-name">二十经脉框架</div><div class="focus-pinyin">十二正经 · 任督二脉 · 其余奇经</div><p class="focus-summary">以手足阴阳、表里关系和循行主线建立全局地图。标准 361 穴位归属于十四经脉，奇经八脉用于理解交会、调节与临床联想。</p></div><div class="focus-meta"><div class="meta-chip"><span>正经</span><strong>12 条</strong></div><div class="meta-chip"><span>奇经</span><strong>8 条</strong></div><div class="meta-chip"><span>标准穴位</span><strong>${points.length} 个</strong></div><div class="meta-chip"><span>学习方式</span><strong>定位 · 主治 · 复习</strong></div></div><div class="focus-mark"></div>`;
     } else {
       byId('sectionEyebrow').textContent = `${m.id} · ${m.category === 'primary' ? 'PRIMARY MERIDIAN' : 'EXTRAORDINARY VESSEL'}`;
       byId('pageTitle').textContent = m.name;
