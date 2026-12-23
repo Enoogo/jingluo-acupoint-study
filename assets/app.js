@@ -40,6 +40,11 @@
       return [p.code,p.name,p.pinyin,p.location,p.landmark,p.actions.join(' '),p.indications.join(' '),m && m.name].join(' ').toLowerCase().includes(query);
     });
   }
+  function displayedPoints() {
+    const list = filteredPoints();
+    const cleanOverview = state.mode === 'overview' && !state.search && state.region === 'all' && state.tag === 'all';
+    return cleanOverview ? list.filter(p => !p.tags.includes('标准目录')) : list;
+  }
 
   function navButton(id, label, code, color) {
     const active = state.meridian === id ? ' active' : '';
@@ -110,7 +115,7 @@
     torso.appendChild(svgEl('path', {d:'M123 100 C107 112 94 133 86 157 L66 245 L80 250 L108 179 M177 100 C193 112 206 133 214 157 L234 245 L220 250 L192 179',class:'body-outline'}));
     torso.appendChild(svgEl('path', {d:'M145 78 L145 325 M155 78 L155 325 M126 138 C143 147 157 147 174 138 M132 242 C145 248 155 248 168 242',class:'body-outline-detail'}));
     svg.appendChild(torso);
-    const visible = filteredPoints().filter(p => p.view === state.view);
+    const visible = displayedPoints().filter(p => p.view === state.view);
     const activeId = state.meridian;
     const traces = [
       ['M150 30 C146 90 153 130 150 178 C147 230 153 280 151 330 C150 390 151 450 150 535','#b36b54'],
@@ -174,7 +179,7 @@
   }
 
   function renderPoints() {
-    const list = filteredPoints();
+    const list = displayedPoints();
     byId('resultCount').textContent = `${list.length} 个结果`;
     byId('pointGrid').innerHTML = list.length ? list.map(p => {
       const mastered = state.mastered.has(p.code);
