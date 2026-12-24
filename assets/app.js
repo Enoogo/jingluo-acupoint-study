@@ -197,7 +197,7 @@
       canvas.addEventListener('pointermove', e=>{if(!body3d.dragging)return;const dx=e.clientX-body3d.lastX,dy=e.clientY-body3d.lastY;if(Math.abs(dx)+Math.abs(dy)>2)body3d.moved=true;body3d.yaw+=dx*.012;body3d.pitch=Math.max(-1.35,Math.min(1.35,body3d.pitch+dy*.010));body3d.lastX=e.clientX;body3d.lastY=e.clientY;render3D();});
       canvas.addEventListener('pointerup', e=>{body3d.dragging=false;try{canvas.releasePointerCapture(e.pointerId);}catch(_){}});
       canvas.addEventListener('wheel', e=>{e.preventDefault();body3d.zoom=Math.max(.72,Math.min(1.35,body3d.zoom+(e.deltaY<0?.06:-.06)));render3D();},{passive:false});
-      canvas.addEventListener('click', e=>{if(body3d.moved){body3d.moved=false;return;}const r=canvas.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let hit=null,dist=14;filteredPoints().forEach(p=>{const q=project((p.x-150)/125,(280-p.y)/190,p.view==='back' ? -.25 : .25),d=Math.hypot(q.x-x,q.y-y);if(d<dist){hit=p;dist=d;}});if(hit){state.selected=hit.code;renderAll();persist();}});
+      canvas.addEventListener('click', e=>{if(body3d.moved){body3d.moved=false;return;}const r=canvas.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let hit=null,dist=14;filteredPoints().forEach(p=>{const q=project((p.x-150)/125,(280-p.y)/190,p.view==='back' ? -.25 : .25),d=Math.hypot(q.x-x,q.y-y);if(d<dist){hit=p;dist=d;}});if(hit){state.selected=hit.code;setDrawer('detail',true);renderAll();persist();}});
       canvas.addEventListener('dblclick',()=>{body3d.yaw=-.1;body3d.pitch=.02;body3d.zoom=1;render3D();});
       document.querySelectorAll('[data-layer]').forEach(btn=>btn.addEventListener('click',()=>{body3d.layer=btn.dataset.layer;document.querySelectorAll('[data-layer]').forEach(x=>x.classList.toggle('active',x===btn));render3D();}));
       byId('reset3D').addEventListener('click',()=>{body3d.yaw=-.1;body3d.pitch=.02;body3d.zoom=1;render3D();});
@@ -211,7 +211,7 @@
       const mastered = state.mastered.has(p.code);
       return `<article class="point-card${state.selected === p.code ? ' selected' : ''}${mastered ? ' mastered' : ''}" data-point-card="${p.code}"><div class="point-top"><span class="point-code">${p.code}</span><span class="point-status">✓</span></div><div class="point-name">${p.name}</div><div class="point-pinyin">${p.pinyin}</div><div class="point-tags">${p.tags.slice(0,2).map(t=>`<span class="point-tag">${t}</span>`).join('')}</div></article>`;
     }).join('') : `<div class="no-results">没有找到匹配的穴位。试试编码、中文名或主治词。</div>`;
-    document.querySelectorAll('[data-point-card]').forEach(card => card.addEventListener('click', () => { state.selected = card.dataset.pointCard; renderAll(); persist(); }));
+    document.querySelectorAll('[data-point-card]').forEach(card => card.addEventListener('click', () => { state.selected = card.dataset.pointCard; setDrawer('detail',true); renderAll(); persist(); }));
   }
 
   function renderDetail() {
@@ -246,9 +246,13 @@
   function openQuiz() { state.quizCount = 0; nextQuiz(); }
 
   function renderAll() { renderNav(); renderProgress(); renderFilters(); renderFocus(); renderBodyMap(); renderPoints(); renderDetail(); }
+  function setDrawer(name, open) { const panel=name==='sidebar'?document.querySelector('.sidebar'):byId('detailPanel'); if(panel)panel.classList.toggle('drawer-open',open); const anyOpen=document.querySelector('.sidebar.drawer-open')||byId('detailPanel').classList.contains('drawer-open'); byId('drawerBackdrop').hidden=!anyOpen; }
 
   byId('globalSearch').addEventListener('input', e => { state.search = e.target.value; renderAll(); });
   byId('filterButton').addEventListener('click', () => { const drawer = byId('filterDrawer'); drawer.hidden = !drawer.hidden; });
+  byId('menuToggle').addEventListener('click', () => { setDrawer('sidebar',!document.querySelector('.sidebar').classList.contains('drawer-open')); });
+  byId('detailToggle').addEventListener('click', () => { setDrawer('detail',!byId('detailPanel').classList.contains('drawer-open')); });
+  byId('drawerBackdrop').addEventListener('click', () => { setDrawer('sidebar',false); setDrawer('detail',false); });
   document.querySelectorAll('[data-view]').forEach(btn => btn.addEventListener('click', () => { state.view = btn.dataset.view; document.querySelectorAll('[data-view]').forEach(x=>x.classList.toggle('active',x===btn)); renderBodyMap(); }));
   document.querySelectorAll('[data-mode]').forEach(btn => btn.addEventListener('click', () => { state.mode = btn.dataset.mode; document.querySelectorAll('[data-mode]').forEach(x=>x.classList.toggle('active',x===btn)); renderFocus(); renderPoints(); persist(); }));
   byId('randomPoint').addEventListener('click', () => { const list = filteredPoints(); if (!list.length) return; state.selected = list[Math.floor(Math.random()*list.length)].code; renderAll(); persist(); });
