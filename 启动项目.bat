@@ -5,7 +5,7 @@ chcp 65001 >nul
 rem Always run from the folder that contains this file.
 set "ROOT=%~dp0"
 set "HOST=127.0.0.1"
-set "PORT=8000"
+set "PORT=8765"
 set "URL=http://%HOST%:%PORT%/"
 
 rem Find PHP from PATH first, then use the PHP installation found on this computer.
@@ -21,7 +21,7 @@ if not defined PHP_EXE (
 )
 
 rem Reuse an already running local server when this launcher is opened again.
-powershell -NoProfile -ExecutionPolicy Bypass -Command "try { Get-NetTCPConnection -LocalPort %PORT% -State Listen -ErrorAction Stop ^| Out-Null; exit 0 } catch { exit 1 }"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "try { Get-NetTCPConnection -LocalPort %PORT% -State Listen -ErrorAction Stop | Out-Null; exit 0 } catch { exit 1 }"
 if errorlevel 1 (
     echo Starting local server with:
     echo   "%PHP_EXE%" -S %HOST%:%PORT% -t "%ROOT%"
