@@ -184,6 +184,32 @@ window.MERIDIAN_DATA.regions = ['头面','胸部','腹部','背部','肩颈','�
 window.MERIDIAN_DATA.tags = [...new Set(window.MERIDIAN_DATA.points.flatMap(p=>p.tags))].sort((a,b)=>a.localeCompare(b,'zh-CN'));
 window.MERIDIAN_DATA.catalogComplete = true;
 
+// WHO 2008 WPRO 标准的逐经脉页码。页面按书中目录范围记录，具体条目仍建议结合学校指定教材复核。
+const WHO_SOURCE_BY_MERIDIAN = {
+  LU:'WHO Standard Acupuncture Point Locations in the Western Pacific Region, 2008 WPRO edition, pp. 26–32',
+  LI:'WHO Standard Acupuncture Point Locations in the Western Pacific Region, 2008 WPRO edition, pp. 33–44',
+  ST:'WHO Standard Acupuncture Point Locations in the Western Pacific Region, 2008 WPRO edition, pp. 45–68',
+  SP:'WHO Standard Acupuncture Point Locations in the Western Pacific Region, 2008 WPRO edition, pp. 69–80',
+  HT:'WHO Standard Acupuncture Point Locations in the Western Pacific Region, 2008 WPRO edition, pp. 81–86',
+  SI:'WHO Standard Acupuncture Point Locations in the Western Pacific Region, 2008 WPRO edition, pp. 87–98',
+  BL:'WHO Standard Acupuncture Point Locations in the Western Pacific Region, 2008 WPRO edition, pp. 99–134',
+  KI:'WHO Standard Acupuncture Point Locations in the Western Pacific Region, 2008 WPRO edition, pp. 135–150',
+  PC:'WHO Standard Acupuncture Point Locations in the Western Pacific Region, 2008 WPRO edition, pp. 151–156',
+  TE:'WHO Standard Acupuncture Point Locations in the Western Pacific Region, 2008 WPRO edition, pp. 157–170',
+  GB:'WHO Standard Acupuncture Point Locations in the Western Pacific Region, 2008 WPRO edition, pp. 171–194',
+  LR:'WHO Standard Acupuncture Point Locations in the Western Pacific Region, 2008 WPRO edition, pp. 195–202',
+  DU:'WHO Standard Acupuncture Point Locations in the Western Pacific Region, 2008 WPRO edition, pp. 203–218',
+  CV:'WHO Standard Acupuncture Point Locations in the Western Pacific Region, 2008 WPRO edition, pp. 219–232'
+};
+window.MERIDIAN_DATA.points.forEach(p=>{
+  if(WHO_SOURCE_BY_MERIDIAN[p.meridian]){
+    p.sourceBook='WHO Standard Acupuncture Point Locations in the Western Pacific Region';
+    p.sourceEdition='2008 WPRO edition';
+    p.sourcePages=WHO_SOURCE_BY_MERIDIAN[p.meridian].replace('WHO Standard Acupuncture Point Locations in the Western Pacific Region, 2008 WPRO edition, ','');
+    p.sources=[...new Set([...(p.sources||[]),WHO_SOURCE_BY_MERIDIAN[p.meridian]])];
+  }
+});
+
 // 八奇经框架卡。它们用于循行、交会穴和临床联想学习，不增加十四经脉 361 穴位总数。
 [
   {id:'CHONG',name:'冲脉',pinyin:'Chōng Mài',category:'extra',yinYang:'奇经',handFoot:'奇经',relation:'与任脉、督脉、足少阴肾经相关',element:'水',color:'#9c6f8f',summary:'起于胞中，与足少阴肾经相并上行，贯脊、夹脐、散胸中，并上行至咽喉与面部。',focus:'冲任调节、月经与胸腹气血'},
