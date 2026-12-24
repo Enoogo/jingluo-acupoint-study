@@ -25,7 +25,7 @@
     quizRevealed: false,
     quizCount: 0
   };
-  const body3d = {yaw: -0.1, zoom: 1, dragging: false, lastX: 0, bound: false};
+  const body3d = {yaw: -0.1, zoom: 1, dragging: false, lastX: 0, bound: false, layer:'skin'};
   const persist = () => localStorage.setItem(storageKey, JSON.stringify({meridian:state.meridian,selected:state.selected,view:state.view,mode:state.mode,mastered:[...state.mastered],favorites:[...state.favorites],notes:state.notes}));
   const esc = value => String(value).replace(/[&<>'"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[ch]));
 
@@ -103,12 +103,14 @@
     const svg = byId('bodyMap'); svg.innerHTML = '';
     const canvas = byId('body3dCanvas');
     const hint = byId('body3dHint');
+    const controls = byId('anatomyControls');
     if (state.view === '3d') {
       svg.style.display = 'none'; canvas.style.display = 'block'; hint.style.display = 'block';
+      controls.hidden = false;
       render3D();
       return;
     }
-    svg.style.display = 'block'; canvas.style.display = 'none'; hint.style.display = 'none';
+    svg.style.display = 'block'; canvas.style.display = 'none'; hint.style.display = 'none'; controls.hidden = true;
     const torso = svgEl('g', {});
     torso.appendChild(svgEl('circle', {cx:150,cy:54,r:24,class:'body-outline'}));
     torso.appendChild(svgEl('path', {d:'M137 76 C130 84 123 96 121 120 L117 186 C120 205 128 222 136 240 L130 328 L112 470 L128 470 L149 334 L171 470 L188 470 L170 328 L164 240 C174 222 181 205 183 186 L179 120 C177 96 170 84 163 76 Z',class:'body-outline'}));
@@ -140,7 +142,7 @@
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = Math.round(rect.width * dpr); canvas.height = Math.round(rect.height * dpr);
     const ctx = canvas.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0);
-    const W = rect.width, H = rect.height, zoom = body3d.zoom;
+    const W = rect.width, H = rect.height, zoom = body3d.zoom, layer = body3d.layer;
     ctx.clearRect(0,0,W,H);
     const project = (x,y,z) => {
       const cy = Math.cos(body3d.yaw), sy = Math.sin(body3d.yaw);
@@ -154,13 +156,28 @@
     const line3 = (a,b,color,width=2,alpha=1) => { const p=project(...a), q=project(...b); ctx.save(); ctx.globalAlpha=alpha; ctx.strokeStyle=color; ctx.lineWidth=width*q.f*zoom; ctx.lineCap='round'; ctx.beginPath(); ctx.moveTo(p.x,p.y); ctx.lineTo(q.x,q.y); ctx.stroke(); ctx.restore(); };
     ctx.fillStyle='rgba(24,59,54,.09)'; ctx.beginPath(); ctx.ellipse(W/2,H*.91,W*.22,H*.035,0,0,Math.PI*2); ctx.fill();
     line3([-.26,1.03,0],[.26,1.03,0],'#c3d0c5',.03,1); // keeps a stable 3D origin for projection
-    ellipse(0,1.31,0,.22,.25,'#dfe8df');
-    ellipse(0,.62,0,.40,.67,'#e8eee7');
-    ellipse(0,-.10,0,.35,.28,'#dce7df');
-    line3([-.31,1.02,0],[-.58,.48,.03],'#d0ddd3',.11); line3([-.58,.48,.03],[-.66,-.08,.05],'#d0ddd3',.085);
-    line3([.31,1.02,0],[.58,.48,.03],'#d0ddd3',.11); line3([.58,.48,.03],[.66,-.08,.05],'#d0ddd3',.085);
-    line3([-.18,-.27,0],[-.20,-.93,.02],'#d0ddd3',.15); line3([-.20,-.93,.02],[-.25,-1.42,.04],'#d0ddd3',.10);
-    line3([.18,-.27,0],[.20,-.93,.02],'#d0ddd3',.15); line3([.20,-.93,.02],[.25,-1.42,.04],'#d0ddd3',.10);
+    const skinAlpha = layer==='skin' ? 1 : .18;
+    ellipse(0,1.31,0,.22,.25,'#dfe8df',skinAlpha);
+    ellipse(0,.62,0,.40,.67,'#e8eee7',skinAlpha);
+    ellipse(0,-.10,0,.35,.28,'#dce7df',skinAlpha);
+    line3([-.31,1.02,0],[-.58,.48,.03],'#d0ddd3',.11,skinAlpha); line3([-.58,.48,.03],[-.66,-.08,.05],'#d0ddd3',.085,skinAlpha);
+    line3([.31,1.02,0],[.58,.48,.03],'#d0ddd3',.11,skinAlpha); line3([.58,.48,.03],[.66,-.08,.05],'#d0ddd3',.085,skinAlpha);
+    line3([-.18,-.27,0],[-.20,-.93,.02],'#d0ddd3',.15,skinAlpha); line3([-.20,-.93,.02],[-.25,-1.42,.04],'#d0ddd3',.10,skinAlpha);
+    line3([.18,-.27,0],[.20,-.93,.02],'#d0ddd3',.15,skinAlpha); line3([.20,-.93,.02],[.25,-1.42,.04],'#d0ddd3',.10,skinAlpha);
+    if(layer==='muscle'){
+      ellipse(-.18,.73,.22,.12,.42,'rgba(191,99,92,.78)'); ellipse(.18,.73,.22,.12,.42,'rgba(191,99,92,.78)');
+      ellipse(-.15,.05,.2,.13,.28,'rgba(191,99,92,.72)'); ellipse(.15,.05,.2,.13,.28,'rgba(191,99,92,.72)');
+      line3([-.24,-.24,.22],[-.2,-.92,.22],'rgba(191,99,92,.8)',.07); line3([.24,-.24,.22],[.2,-.92,.22],'rgba(191,99,92,.8)',.07);
+    } else if(layer==='bone'){
+      line3([0,1.44,.25],[0,-1.38,.25],'rgba(206,171,112,.95)',.035);
+      line3([-.18,1.02,.25],[-.55,.48,.2],'rgba(206,171,112,.9)',.035); line3([.18,1.02,.25],[.55,.48,.2],'rgba(206,171,112,.9)',.035);
+      line3([-.16,-.2,.25],[-.2,-1.38,.2],'rgba(206,171,112,.9)',.05); line3([.16,-.2,.25],[.2,-1.38,.2],'rgba(206,171,112,.9)',.05);
+      for(let i=0;i<4;i++){const y=.78-i*.16; line3([-.28,y,.24],[.28,y,.24],'rgba(206,171,112,.55)',.018);}
+    } else if(layer==='organs'){
+      ellipse(-.13,.70,.28,.13,.16,'rgba(126,155,191,.9)'); ellipse(.13,.70,.28,.13,.16,'rgba(126,155,191,.9)');
+      ellipse(.08,.33,.3,.18,.18,'rgba(185,103,91,.9)'); ellipse(-.14,.25,.3,.14,.10,'rgba(194,151,87,.88)');
+      ellipse(-.18,-.02,.3,.09,.15,'rgba(141,120,170,.88)'); ellipse(.18,-.02,.3,.09,.15,'rgba(141,120,170,.88)');
+    }
     // Subtle central meridian guide and the selected meridian trace.
     line3([0,1.5,.23],[0,-1.5,.23],'#b8c9bd',.016,.9);
     const visible = filteredPoints();
@@ -175,6 +192,7 @@
       canvas.addEventListener('pointerup', e=>{body3d.dragging=false;try{canvas.releasePointerCapture(e.pointerId);}catch(_){}});
       canvas.addEventListener('wheel', e=>{e.preventDefault();body3d.zoom=Math.max(.72,Math.min(1.35,body3d.zoom+(e.deltaY<0?.06:-.06)));render3D();},{passive:false});
       canvas.addEventListener('click', e=>{if(body3d.dragging)return;const r=canvas.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let hit=null,dist=14;filteredPoints().forEach(p=>{const q=project((p.x-150)/125,(280-p.y)/190,p.view==='back' ? -.25 : .25),d=Math.hypot(q.x-x,q.y-y);if(d<dist){hit=p;dist=d;}});if(hit){state.selected=hit.code;renderAll();persist();}});
+      document.querySelectorAll('[data-layer]').forEach(btn=>btn.addEventListener('click',()=>{body3d.layer=btn.dataset.layer;document.querySelectorAll('[data-layer]').forEach(x=>x.classList.toggle('active',x===btn));render3D();}));
     }
   }
 
@@ -193,7 +211,7 @@
     if (!p) { byId('detailEmpty').hidden = false; byId('detailContent').hidden = true; return; }
     const m = meridianOf(p.meridian); const mastered = state.mastered.has(p.code); const favorite = state.favorites.has(p.code);
     byId('detailEmpty').hidden = true; byId('detailContent').hidden = false;
-    byId('detailContent').innerHTML = `<div class="detail-topline"><span class="detail-code">${p.code} · ${p.region}</span><div class="detail-actions"><button class="detail-action${favorite?' active':''}" id="favoritePoint" title="收藏">☆</button><button class="detail-action" id="closeDetail" title="关闭">×</button></div></div><div class="detail-name">${p.name}</div><div class="detail-pinyin">${p.pinyin}</div><div class="detail-hero"><i class="detail-meridian-dot" style="background:${m.color}"></i><div><strong>${m.name}</strong><span>${m.relation} · ${m.element} · ${m.yinYang}</span></div></div><div class="detail-block"><h4>体表定位</h4><p>${p.location}</p><p style="margin-top:6px;color:var(--muted);font-size:10px">标志：${p.landmark} · 以同身寸为单位</p></div><div class="detail-block"><h4>主要作用</h4><div class="detail-list">${p.actions.map(x=>`<span>${x}</span>`).join('')}</div></div><div class="detail-block"><h4>常见学习主治</h4><p>${p.indications.join(' · ')}</p></div><div class="detail-block"><h4>我的学习笔记</h4><textarea id="pointNote" class="note-textarea" placeholder="记录记忆口诀、配伍或老师讲解……">${esc(state.notes[p.code] || '')}</textarea><div class="note-actions"><button class="note-save" id="saveNote">保存笔记</button><span id="noteSaved">${state.notes[p.code] ? '已保存到本机' : '仅保存在当前浏览器'}</span></div></div><div class="detail-block"><h4>安全提醒</h4><div class="safety-box">${p.safety}</div></div><button class="master-button${mastered?' is-mastered':''}" id="masterPoint">${mastered?'✓ 已掌握 · 点击取消':'标记为已掌握'}</button>`;
+    byId('detailContent').innerHTML = `<div class="detail-topline"><span class="detail-code">${p.code} · ${p.region}</span><div class="detail-actions"><button class="detail-action${favorite?' active':''}" id="favoritePoint" title="收藏">☆</button><button class="detail-action" id="closeDetail" title="关闭">×</button></div></div><div class="detail-name">${p.name}</div><div class="detail-pinyin">${p.pinyin}</div><div class="detail-hero"><i class="detail-meridian-dot" style="background:${m.color}"></i><div><strong>${m.name}</strong><span>${m.relation} · ${m.element} · ${m.yinYang}</span></div></div><div class="detail-block"><h4>体表定位</h4><p>${p.location}</p><p style="margin-top:6px;color:var(--muted);font-size:10px">标志：${p.landmark} · 以同身寸为单位</p><div class="source-status ${p.locationStatus==='needs_review'?'needs-review':''}">${p.locationStatus==='needs_review'?'定位待逐条教材复核':'已整理定位摘要'} · 来源：${p.sources.join('、')}</div></div><div class="detail-block"><h4>主要作用</h4><div class="detail-list">${p.actions.map(x=>`<span>${x}</span>`).join('')}</div></div><div class="detail-block"><h4>常见学习主治</h4><p>${p.indications.join(' · ')}</p></div><div class="detail-block"><h4>我的学习笔记</h4><textarea id="pointNote" class="note-textarea" placeholder="记录记忆口诀、配伍或老师讲解……">${esc(state.notes[p.code] || '')}</textarea><div class="note-actions"><button class="note-save" id="saveNote">保存笔记</button><span id="noteSaved">${state.notes[p.code] ? '已保存到本机' : '仅保存在当前浏览器'}</span></div></div><div class="detail-block"><h4>安全提醒</h4><div class="safety-box">${p.safety}</div></div><button class="master-button${mastered?' is-mastered':''}" id="masterPoint">${mastered?'✓ 已掌握 · 点击取消':'标记为已掌握'}</button>`;
     byId('favoritePoint').addEventListener('click', () => { state.favorites.has(p.code) ? state.favorites.delete(p.code) : state.favorites.add(p.code); renderDetail(); persist(); });
     byId('closeDetail').addEventListener('click', () => { state.selected = null; renderAll(); persist(); });
     byId('saveNote').addEventListener('click', () => { state.notes[p.code] = byId('pointNote').value.trim(); byId('noteSaved').textContent = '已保存到本机'; persist(); });

@@ -19,7 +19,7 @@ window.MERIDIAN_DATA = {
   points: []
 };
 
-const addPoint = (code,name,pinyin,meridian,location,actions,indications,region,tags,view,x,y,landmark) => window.MERIDIAN_DATA.points.push({code,name,pinyin,meridian,location,actions,indications,region,tags,view,x,y,landmark,safety:'定位与刺激需由专业人员完成。孕期、出血倾向、皮肤破损或基础病特殊者请先咨询医师。'});
+const addPoint = (code,name,pinyin,meridian,location,actions,indications,region,tags,view,x,y,landmark) => window.MERIDIAN_DATA.points.push({code,name,pinyin,meridian,location,actions,indications,region,tags,view,x,y,landmark,locationStatus:tags.includes('待教材复核')?'needs_review':'reviewed_summary',sources:tags.includes('待教材复核')?['标准穴位命名目录','待逐条教材复核']:['国家标准穴位命名','常用针灸教材整理'],safety:'定位与刺激需由专业人员完成。孕期、出血倾向、皮肤破损或基础病特殊者请先咨询医师。'});
 
 // 手太阴肺经
 addPoint('LU1','中府','Zhōngfǔ','LU','胸前外上方，云门下1寸，平第一肋间隙，距前正中线6寸',['宣肺止咳','宽胸理气'],['咳嗽','胸痛','气喘'],'胸部',['募穴','肺系'], 'front',130,176,'第一肋间隙');
