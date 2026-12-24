@@ -12,7 +12,7 @@
   const state = {
     meridian: saved.meridian || 'all',
     selected: saved.selected || null,
-    view: saved.view || 'front',
+    view: '3d',
     mode: saved.mode || 'overview',
     search: '',
     region: 'all',
@@ -25,7 +25,7 @@
     quizRevealed: false,
     quizCount: 0
   };
-  const body3d = {yaw: -0.1, zoom: 1, dragging: false, lastX: 0, bound: false, layer:'skin'};
+  const body3d = {yaw: -0.1, pitch: 0.02, zoom: 1, dragging: false, moved: false, lastX: 0, lastY: 0, bound: false, layer:'skin'};
   const persist = () => localStorage.setItem(storageKey, JSON.stringify({meridian:state.meridian,selected:state.selected,view:state.view,mode:state.mode,mastered:[...state.mastered],favorites:[...state.favorites],notes:state.notes}));
   const esc = value => String(value).replace(/[&<>'"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[ch]));
 
@@ -100,17 +100,12 @@
     return el;
   }
   function renderBodyMap() {
-    const svg = byId('bodyMap'); svg.innerHTML = '';
     const canvas = byId('body3dCanvas');
     const hint = byId('body3dHint');
     const controls = byId('anatomyControls');
-    if (state.view === '3d') {
-      svg.style.display = 'none'; canvas.style.display = 'block'; hint.style.display = 'block';
-      controls.hidden = false;
-      render3D();
-      return;
-    }
-    svg.style.display = 'block'; canvas.style.display = 'none'; hint.style.display = 'none'; controls.hidden = true;
+    canvas.style.display = 'block'; hint.style.display = 'block'; controls.hidden = false;
+    render3D();
+    return;
     const torso = svgEl('g', {});
     torso.appendChild(svgEl('circle', {cx:150,cy:54,r:24,class:'body-outline'}));
     torso.appendChild(svgEl('path', {d:'M137 76 C130 84 123 96 121 120 L117 186 C120 205 128 222 136 240 L130 328 L112 470 L128 470 L149 334 L171 470 L188 470 L170 328 L164 240 C174 222 181 205 183 186 L179 120 C177 96 170 84 163 76 Z',class:'body-outline'}));
@@ -146,13 +141,16 @@
     ctx.clearRect(0,0,W,H);
     const project = (x,y,z) => {
       const cy = Math.cos(body3d.yaw), sy = Math.sin(body3d.yaw);
-      const xr = x * cy + z * sy, zr = -x * sy + z * cy;
-      const f = 1 / (1 + zr * .42);
-      return {x:W/2 + xr * W * .31 * f * zoom, y:H*.51 - y * H * .37 * f * zoom, f, z:zr};
+      const xr = x * cy + z * sy, zr0 = -x * sy + z * cy;
+      const cp = Math.cos(body3d.pitch), sp = Math.sin(body3d.pitch);
+      const yr = y * cp - zr0 * sp, zr = y * sp + zr0 * cp;
+      const f = 1 / (1 + zr * .30);
+      return {x:W/2 + xr * W * .31 * f * zoom, y:H*.51 - yr * H * .37 * f * zoom, f, z:zr};
     };
     const ellipse = (x,y,z,rx,ry,color,alpha=1) => {
-      const q = project(x,y,z); ctx.save(); ctx.globalAlpha = alpha; ctx.translate(q.x,q.y); ctx.scale(q.f, q.f); ctx.fillStyle=color; ctx.beginPath(); ctx.ellipse(0,0,rx*W*.29*zoom,ry*H*.22*zoom,0,0,Math.PI*2); ctx.fill(); ctx.restore();
+      const q = project(x,y,z); ctx.save(); ctx.globalAlpha = alpha; ctx.translate(q.x,q.y); ctx.scale(q.f, q.f); const g=ctx.createRadialGradient(-rx*W*.07,-ry*H*.06,2,0,0,Math.max(rx*W*.29,ry*H*.22)); g.addColorStop(0,'rgba(255,255,255,.72)'); g.addColorStop(.3,color); g.addColorStop(1,'rgba(24,59,54,.18)'); ctx.fillStyle=g; ctx.beginPath(); ctx.ellipse(0,0,rx*W*.29*zoom,ry*H*.22*zoom,0,0,Math.PI*2); ctx.fill(); ctx.restore();
     };
+    const ball = (x,y,z,r,color,alpha=1) => ellipse(x,y,z,r,r,color,alpha);
     const line3 = (a,b,color,width=2,alpha=1) => { const p=project(...a), q=project(...b); ctx.save(); ctx.globalAlpha=alpha; ctx.strokeStyle=color; ctx.lineWidth=width*q.f*zoom; ctx.lineCap='round'; ctx.beginPath(); ctx.moveTo(p.x,p.y); ctx.lineTo(q.x,q.y); ctx.stroke(); ctx.restore(); };
     ctx.fillStyle='rgba(24,59,54,.09)'; ctx.beginPath(); ctx.ellipse(W/2,H*.91,W*.22,H*.035,0,0,Math.PI*2); ctx.fill();
     line3([-.26,1.03,0],[.26,1.03,0],'#c3d0c5',.03,1); // keeps a stable 3D origin for projection
@@ -164,6 +162,14 @@
     line3([.31,1.02,0],[.58,.48,.03],'#d0ddd3',.11,skinAlpha); line3([.58,.48,.03],[.66,-.08,.05],'#d0ddd3',.085,skinAlpha);
     line3([-.18,-.27,0],[-.20,-.93,.02],'#d0ddd3',.15,skinAlpha); line3([-.20,-.93,.02],[-.25,-1.42,.04],'#d0ddd3',.10,skinAlpha);
     line3([.18,-.27,0],[.20,-.93,.02],'#d0ddd3',.15,skinAlpha); line3([.20,-.93,.02],[.25,-1.42,.04],'#d0ddd3',.10,skinAlpha);
+    if(layer==='skin'){
+      ball(-.12,1.34,.22,.025,'rgba(24,59,54,.72)'); ball(.12,1.34,.22,.025,'rgba(24,59,54,.72)');
+      line3([-.06,1.24,.24],[0,1.21,.27],'rgba(24,59,54,.5)',.012); line3([0,1.21,.27],[.06,1.24,.24],'rgba(24,59,54,.5)',.012);
+      line3([-.05,1.16,.24],[0,1.14,.25],'rgba(184,92,81,.7)',.012); line3([0,1.14,.25],[.05,1.16,.24],'rgba(184,92,81,.7)',.012);
+      ball(-.42,.99,.06,.10,'#d7e3da'); ball(.42,.99,.06,.10,'#d7e3da');
+      ball(-.58,-.08,.07,.075,'#d7e3da'); ball(.58,-.08,.07,.075,'#d7e3da');
+      ball(-.25,-1.42,.10,.08,'#d7e3da'); ball(.25,-1.42,.10,.08,'#d7e3da');
+    }
     if(layer==='muscle'){
       ellipse(-.18,.73,.22,.12,.42,'rgba(191,99,92,.78)'); ellipse(.18,.73,.22,.12,.42,'rgba(191,99,92,.78)');
       ellipse(-.15,.05,.2,.13,.28,'rgba(191,99,92,.72)'); ellipse(.15,.05,.2,.13,.28,'rgba(191,99,92,.72)');
@@ -187,12 +193,14 @@
     ordered.forEach(({p,q})=>{ const color=meridianOf(p.meridian).color; ctx.save(); ctx.globalAlpha=.93; ctx.fillStyle=color; ctx.beginPath(); ctx.arc(q.x,q.y,Math.max(2.4,3.5*q.f*zoom),0,Math.PI*2); ctx.fill(); if(state.selected===p.code){ctx.strokeStyle='#183b36';ctx.lineWidth=2;ctx.beginPath();ctx.arc(q.x,q.y,7,0,Math.PI*2);ctx.stroke();} if(state.selected===p.code || state.meridian===p.meridian){ctx.fillStyle='#183b36';ctx.font='700 9px Segoe UI, Microsoft YaHei';ctx.fillText(p.code,q.x+7,q.y+3);} ctx.restore(); });
     if (!body3d.bound) {
       body3d.bound = true;
-      canvas.addEventListener('pointerdown', e=>{body3d.dragging=true;body3d.lastX=e.clientX;canvas.setPointerCapture(e.pointerId);});
-      canvas.addEventListener('pointermove', e=>{if(!body3d.dragging)return;body3d.yaw+=(e.clientX-body3d.lastX)*.012;body3d.lastX=e.clientX;render3D();});
+      canvas.addEventListener('pointerdown', e=>{body3d.dragging=true;body3d.moved=false;body3d.lastX=e.clientX;body3d.lastY=e.clientY;canvas.setPointerCapture(e.pointerId);});
+      canvas.addEventListener('pointermove', e=>{if(!body3d.dragging)return;const dx=e.clientX-body3d.lastX,dy=e.clientY-body3d.lastY;if(Math.abs(dx)+Math.abs(dy)>2)body3d.moved=true;body3d.yaw+=dx*.012;body3d.pitch=Math.max(-1.35,Math.min(1.35,body3d.pitch+dy*.010));body3d.lastX=e.clientX;body3d.lastY=e.clientY;render3D();});
       canvas.addEventListener('pointerup', e=>{body3d.dragging=false;try{canvas.releasePointerCapture(e.pointerId);}catch(_){}});
       canvas.addEventListener('wheel', e=>{e.preventDefault();body3d.zoom=Math.max(.72,Math.min(1.35,body3d.zoom+(e.deltaY<0?.06:-.06)));render3D();},{passive:false});
-      canvas.addEventListener('click', e=>{if(body3d.dragging)return;const r=canvas.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let hit=null,dist=14;filteredPoints().forEach(p=>{const q=project((p.x-150)/125,(280-p.y)/190,p.view==='back' ? -.25 : .25),d=Math.hypot(q.x-x,q.y-y);if(d<dist){hit=p;dist=d;}});if(hit){state.selected=hit.code;renderAll();persist();}});
+      canvas.addEventListener('click', e=>{if(body3d.moved){body3d.moved=false;return;}const r=canvas.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let hit=null,dist=14;filteredPoints().forEach(p=>{const q=project((p.x-150)/125,(280-p.y)/190,p.view==='back' ? -.25 : .25),d=Math.hypot(q.x-x,q.y-y);if(d<dist){hit=p;dist=d;}});if(hit){state.selected=hit.code;renderAll();persist();}});
+      canvas.addEventListener('dblclick',()=>{body3d.yaw=-.1;body3d.pitch=.02;body3d.zoom=1;render3D();});
       document.querySelectorAll('[data-layer]').forEach(btn=>btn.addEventListener('click',()=>{body3d.layer=btn.dataset.layer;document.querySelectorAll('[data-layer]').forEach(x=>x.classList.toggle('active',x===btn));render3D();}));
+      byId('reset3D').addEventListener('click',()=>{body3d.yaw=-.1;body3d.pitch=.02;body3d.zoom=1;render3D();});
     }
   }
 
